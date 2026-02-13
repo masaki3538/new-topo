@@ -1,0 +1,7 @@
+{
+    "java.project.sourcePaths": ["app/src/main/java"],
+    "java.project.referencedLibraries": [
+        "C:/Program Files/COMSOL/COMSOL64/Multiphysics/apiplugins/*.jar"
+    ],
+    "java.compile.nullAnalysis.mode": "automatic"
+}
