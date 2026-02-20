@@ -2,7 +2,6 @@ package org.example.model;
 
 import com.comsol.model.Model;
 
-
 public class Geometry {
 
         // --- フィールド (設定値の管理) ---

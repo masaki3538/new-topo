@@ -39,6 +39,6 @@ public class Variableparam {
         v.set("TD1_local", EXPR_TD1_LOCAL);
 
         // 【追加】AbsTd1を変数へ定義
-        v.set("AbsTd1", EXPR_ABS_TD1);
+        v.set("AbsTd1", "1.0");
     }
 }

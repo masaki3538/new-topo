@@ -45,40 +45,39 @@ public class Check_main {
             // 積分演算子(コンポーネント1>定義>積分1)
             model.component("comp1").cpl().create("intop1", "Integration").selection().all();
 
-            // 変数パラメータ追加(コンポーネント1>定義>変数1)
-            Variableparam var = new Variableparam();
-            var.setupVariables(model);
+            // 境界条件の設定(コンポーネント1>固体力学)
+            Physics phy = new Physics();
+            phy.setupPhysics(model);
+
+            // レベルセットPDEの設定(コンポーネント1>定義>PDE1)
+            LevelsetPDE levPDE = new LevelsetPDE(model);
+            levPDE.createInterface();
 
             // レベルセットパラメータ追加(グローバル定義>パラメータ1)
             Levelsetparam lev = new Levelsetparam(0.001, 0.5, 1.0E-4);
             lev.setupparameters(model);
 
-            // メッシュ作成(コンポーネント1>メッシュ1)
-            model.component("comp1").mesh().create("mesh1");
-            model.component("comp1").mesh("mesh1").run();
-
-            // 境界条件の設定(コンポーネント1>固体力学)
-            Physics phy = new Physics();
-            phy.setupPhysics(model);
-
             // レベルセットPDFパラメータ追加
             Pdeparam pde = new Pdeparam(1.0, 0.5, 700);
             pde.setupparameters(model);
-
-            // レベルセットPDEの設定(コンポーネント1>定義>PDE1)
-            LevelsetPDE levPDE = new LevelsetPDE(model);
-            levPDE.setup();
-
-            // スタディの設定(スタディ1,スタディ2)
-            Study study = new Study(model);
-            study.setup();
 
             // 材料パラメータ追加(グローバル定義>パラメータ1)
             Isotropic iso = new Isotropic(1e11, 0.3);
             iso.setupparameters(model);
 
-            // 最適化ループの実行
-            System.out.println("Starting Topology Optimization...");
+            // スタディの設定(スタディ1,スタディ2)
+            Study study = new Study(model);
+            study.setup();
+
+            // 変数パラメータ追加(コンポーネント1>定義>変数1)
+            Variableparam var = new Variableparam();
+            var.setupVariables(model);
+
+            levPDE.setupEquation(); // SOURCE_TERM (sol1参照) が成功！
+
+            // メッシュ作成(コンポーネント1>メッシュ1)
+            model.component("comp1").mesh().create("mesh1");
+            model.component("comp1").mesh("mesh1").run();
 
             // --- 実行と検証フェーズ ---
             System.out.println("Starting Topology Optimization...");
@@ -87,8 +86,12 @@ public class Check_main {
             // 1. 構造解析を実行（sol3 / dset3 が更新されるのだ）
             study.runSolid();
 
+            // ★ここで AbsTd1 を「数式」に書き換える（sol1 にデータがあるのでエラーにならない！）
+            model.component("comp1").variable("var1")
+                    .set("AbsTd1", "withsol('sol1', intop1(TD1_local) / intop1(1.0))");
+
             var evalStrain = model.result().numerical().create("eval_strain", "Interp");
-            evalStrain.set("data", "sol1"); // tag.java の構成に合わせているのだ
+            evalStrain.set("data", "dset1"); // tag.java の構成に合わせているのだ
             evalStrain.set("expr", "solid.eXX");
             evalStrain.set("coord", new double[][] { { 0.5 }, { 0.22 } });
 
@@ -104,7 +107,7 @@ public class Check_main {
             study.runLevelset();
 
             var evalPhi = model.result().numerical().create("eval_phi", "Interp");
-            evalPhi.set("data", "sol2"); // tag.java の構成に合わせているのだ
+            evalPhi.set("data", "dset2"); // tag.java の構成に合わせているのだ
             evalPhi.set("expr", "phi");
             evalPhi.set("coord", new double[][] { { 0.5 }, { 0.22 } });
 
